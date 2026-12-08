@@ -81,7 +81,14 @@ const MESSAGES = {
     'rows.behind': 'Rows behind',
     'rows.mark': 'Which mark',
     'rows.series': 'Which series',
-    'rows.sheets': 'Open these rows in Sheets'
+    'rows.sheets': 'Open these rows in Sheets',
+    'share.label': 'Chats can read my reports',
+    'share.on': 'On. Data keeps a copy of each report, with its first 400 rows, in the plugin data of the Hermes profile you are in, so chats can read it.',
+    'share.off': 'Off. Reports stay in this page. Turn it on to let any Hermes chat read them and suggest charts.',
+    'share.missing': "Data's backend isn't answering in this Hermes profile. Hermes installs and switches on plugins for each profile separately, so install Data for this profile too and switch it on in Capabilities > Plugins.",
+    'backend.off': "Data's backend isn't running in this Hermes profile. Hermes installs and switches on plugins for each profile separately, so install Data for this profile and switch it on in Capabilities > Plugins, then try again.",
+    'suite.sheetsOff': 'Sheets did not take the table. Switch the Sheets plugin on in Capabilities > Plugins, then try again.',
+    'suite.boardOff': 'Whiteboard did not take the notes. Switch the Whiteboard plugin on in Capabilities > Plugins, then try again.'
   },
   zh: {
     nav: '数据',
@@ -133,7 +140,35 @@ const MESSAGES = {
     'rows.behind': '背后的数据行',
     'rows.mark': '哪个数据点',
     'rows.series': '哪个系列',
-    'rows.sheets': '在 Sheets 中打开这些行'
+    'rows.sheets': '在 Sheets 中打开这些行',
+    'share.label': '允许对话读取我的报告',
+    'share.on': '已开启。Data 会把每份报告连同前 400 行，复制一份到你当前所用 Hermes 配置的插件数据里，供对话读取。',
+    'share.off': '已关闭。报告只留在这个页面里。开启后，任何 Hermes 对话都能读取报告并建议图表。',
+    'share.missing': 'Data 的后端在这个 Hermes 配置里没有响应。Hermes 为每个配置分别安装和开启插件，请也为这个配置安装 Data，并在“能力 > 插件”中开启。',
+    'backend.off': 'Data 的后端没有在这个 Hermes 配置里运行。Hermes 为每个配置分别安装和开启插件，请为这个配置安装 Data，并在“能力 > 插件”中开启，然后重试。',
+    'suite.sheetsOff': 'Sheets 没有接收这张表。请在“能力 > 插件”中开启 Sheets 插件，然后重试。',
+    'suite.boardOff': 'Whiteboard 没有接收这些笔记。请在“能力 > 插件”中开启 Whiteboard 插件，然后重试。'
+  }
+}
+
+/** The redesigned shell names things differently (agents for profiles, Hermes
+ *  Market for Capabilities). Only the strings whose words differ are here:
+ *  Hermes merges them over the bundles above in that shell, and classic reads
+ *  the bundles as they are. */
+const REDESIGN = {
+  en: {
+    'share.on': 'On. Data keeps a copy of each report, with its first 400 rows, in the plugin data of the agent you are using, so chats can read it.',
+    'share.missing': "Data's backend isn't answering for this agent. Hermes installs and switches on plugins for each agent separately, so install Data for this agent too and switch it on in Hermes Market > Plugins.",
+    'backend.off': "Data's backend isn't running for this agent. Hermes installs and switches on plugins for each agent separately, so install Data for this agent and switch it on in Hermes Market > Plugins, then try again.",
+    'suite.sheetsOff': 'Sheets did not take the table. Switch the Sheets plugin on in Hermes Market > Plugins, then try again.',
+    'suite.boardOff': 'Whiteboard did not take the notes. Switch the Whiteboard plugin on in Hermes Market > Plugins, then try again.'
+  },
+  zh: {
+    'share.on': '已开启。Data 会把每份报告连同前 400 行，复制一份到你当前所用智能体的插件数据里，供对话读取。',
+    'share.missing': 'Data 的后端没有为这个智能体响应。Hermes 为每个智能体分别安装和开启插件，请也为这个智能体安装 Data，并在“Hermes Market > 插件”中开启。',
+    'backend.off': 'Data 的后端没有为这个智能体运行。Hermes 为每个智能体分别安装和开启插件，请为这个智能体安装 Data，并在“Hermes Market > 插件”中开启，然后重试。',
+    'suite.sheetsOff': 'Sheets 没有接收这张表。请在“Hermes Market > 插件”中开启 Sheets 插件，然后重试。',
+    'suite.boardOff': 'Whiteboard 没有接收这些笔记。请在“Hermes Market > 插件”中开启 Whiteboard 插件，然后重试。'
   }
 }
 
@@ -2593,7 +2628,7 @@ function sendToSheets(name, table) {
 
   if (detail.taken !== true) {
     suitePeers()
-    throw new Error('Sheets did not take the table. Switch the Sheets plugin on in Capabilities > Plugins, then try again.')
+    throw new Error(tr('suite.sheetsOff'))
   }
 
   return table.rows.length
@@ -2636,7 +2671,7 @@ function sendToBoard(report) {
 
   if (detail.taken !== true) {
     suitePeers()
-    throw new Error('Whiteboard did not take the notes. Switch the Whiteboard plugin on in Capabilities > Plugins, then try again.')
+    throw new Error(tr('suite.boardOff'))
   }
 
   return notes.length
@@ -2813,7 +2848,6 @@ function watchChats() {
 // never touches the disk.
 // ---------------------------------------------------------------------------
 
-const BACKEND_OFF = "Data's backend isn't running in this Hermes profile. Hermes installs and switches on plugins for each profile separately, so install Data for this profile and switch it on in Capabilities > Plugins, then try again."
 const fileSlug = name => String(name || 'report').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'report'
 
 /** One sheet of a picked Excel workbook, read by the backend. */
@@ -2823,7 +2857,7 @@ async function readSheet(path, sheet) {
   try {
     answer = await pluginRest('/picked-file/table', { body: { path, sheet }, method: 'POST' })
   } catch {
-    throw new Error(BACKEND_OFF)
+    throw new Error(tr('backend.off'))
   }
 
   if (!answer?.ok) {
@@ -2881,7 +2915,7 @@ async function openFile() {
   try {
     answer = await pluginRest('/picked-file/read', { body: { path }, method: 'POST' })
   } catch {
-    throw new Error(BACKEND_OFF)
+    throw new Error(tr('backend.off'))
   }
 
   if (!answer?.ok) {
@@ -3066,7 +3100,7 @@ async function saveFile(kind, text, name) {
   try {
     answer = await pluginRest('/picked-file/write', { body: { path, text }, method: 'POST' })
   } catch {
-    throw new Error(BACKEND_OFF)
+    throw new Error(tr('backend.off'))
   }
 
   if (!answer?.ok) {
@@ -3721,14 +3755,14 @@ const DISPLAY = "'Collapse', ui-serif, Georgia, serif"
 const VIOLET = 'hsl(252 62% 62%)'
 
 const CSS = `
-.dt-page { position: relative; display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; color: var(--ui-text-primary); }
-.dt-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; flex-shrink: 0; padding: 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: var(--ui-surface-background); }
+.dt-page { --dt-float: var(--ui-bg-elevated, var(--ui-surface-background)); position: relative; display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; color: var(--ui-text-primary); container: dt-page / inline-size; }
+.dt-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; flex-shrink: 0; padding: 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: transparent; }
 .dt-grow-1 { flex: 1; }
 .dt-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 360px; padding: 4px 8px; border-radius: 8px; font: 500 13px var(--font-sans, system-ui); color: var(--ui-text-primary); background: transparent; border: 0; cursor: pointer; }
 .dt-title:hover { background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); }
 .dt-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-title svg { width: 15px; height: 15px; flex-shrink: 0; }
-.dt-rename { height: 28px; width: 260px; padding: 0 8px; border-radius: 8px; border: 1px solid hsl(${HERMES_HUE} 80% 50% / .7); background: var(--ui-surface-background); color: var(--ui-text-primary); font: 500 13px var(--font-sans, system-ui); outline: 0; }
+.dt-rename { height: 28px; width: 260px; padding: 0 8px; border-radius: 8px; border: 1px solid hsl(${HERMES_HUE} 80% 50% / .7); background: var(--dt-float); color: var(--ui-text-primary); font: 500 13px var(--font-sans, system-ui); outline: 0; }
 .dt-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ui-text-secondary); font: 500 12px var(--font-sans, system-ui); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s, transform .15s; }
 .dt-btn:hover { background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); color: var(--ui-text-primary); }
 .dt-btn:disabled { opacity: .45; cursor: default; }
@@ -3743,7 +3777,7 @@ const CSS = `
 .dt-btn.dt-big svg { width: 18px; height: 18px; }
 .dt-badge { min-width: 16px; height: 16px; padding: 0 5px; border-radius: 99px; font: 600 10px/16px var(--font-sans, system-ui); background: ${GOLD}; color: ${INK}; text-align: center; }
 .dt-scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background-color: hsl(40 44% 95.5%); background-image: radial-gradient(hsl(232 26% 17% / .16) 1px, transparent 1.3px); background-size: 22px 22px; }
-:root.dark .dt-scroll { background-color: hsl(228 13% 12%); background-image: radial-gradient(hsl(40 30% 90% / .14) 1px, transparent 1.3px); }
+:root.dark .dt-scroll { background-color: transparent; background-image: radial-gradient(hsl(40 30% 90% / .14) 1px, transparent 1.3px); }
 :root.dark .dt-btn.dt-gold { color: hsl(${HERMES_HUE} 92% 72%); }
 .dt-sheet { --dt-ink: ${INK}; max-width: 1260px; margin: 0 auto; padding: 40px 34px 190px; color: var(--dt-ink); }
 :root.dark .dt-sheet { --dt-ink: hsl(40 36% 92%); }
@@ -3764,7 +3798,9 @@ const CSS = `
 .dt-table td { padding: 6px 12px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid hsl(40 30% 90%); }
 .dt-table .dt-num { text-align: right; font-variant-numeric: tabular-nums; }
 .dt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 30px 28px; align-items: start; }
-@media (max-width: 860px) { .dt-grid { grid-template-columns: minmax(0, 1fr); } }
+@container dt-page (max-width: 760px) { .dt-grid { grid-template-columns: minmax(0, 1fr); } }
+@container dt-page (max-width: 620px) { .dt-top { gap: 4px; padding: 0 8px; } .dt-title { max-width: 180px; } .dt-top .dt-btn .dt-label { display: none; } .dt-top .dt-btn:not(.dt-icon) { padding: 0 7px; } .dt-quick .dt-tail { display: none; } .dt-sheet { padding: 28px 18px 190px; } }
+@container dt-page (max-width: 460px) { .dt-title { max-width: 120px; } }
 .dt-card { position: relative; padding: 16px 18px 14px; border-radius: 15px; background: ${PAPER}; color: ${INK}; border: 1.6px solid ${INK}; box-shadow: 0 1px 0 ${INK}, 0 18px 30px -22px hsl(232 40% 12% / .5); transition: transform .3s cubic-bezier(.2, 1.2, .4, 1), box-shadow .3s; }
 .dt-card:nth-child(4n+1) { transform: rotate(-.5deg); }
 .dt-card:nth-child(4n+2) { transform: rotate(.45deg); }
@@ -3828,7 +3864,7 @@ const CSS = `
 .dt-hint { font: 12.5px var(--font-sans, system-ui); opacity: .5; }
 .dt-mark { width: 74px; height: 74px; }
 .dt-drop { position: absolute; inset: 58px 12px 12px; z-index: 12; display: grid; place-items: center; border-radius: 22px; border: 2.5px dashed ${GOLD}; background: hsl(${HERMES_HUE} 96% 92% / .9); color: ${INK}; font: 700 32px ${DISPLAY}; pointer-events: none; }
-.dt-compose { position: absolute; z-index: 7; left: 50%; bottom: 18px; width: min(660px, calc(100% - 48px)); transform: translateX(-50%); border-radius: 18px; background: var(--ui-surface-background); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 22px 44px -26px hsl(230 30% 10% / .55); padding: 10px 10px 8px 14px; }
+.dt-compose { position: absolute; z-index: 7; left: 50%; bottom: 18px; width: min(660px, calc(100% - 48px)); transform: translateX(-50%); border-radius: 18px; background: var(--dt-float); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 22px 44px -26px hsl(230 30% 10% / .55); padding: 10px 10px 8px 14px; }
 .dt-compose.dt-busy, .dt-compose.dt-about { border-color: hsl(${HERMES_HUE} 80% 50% / .7); }
 .dt-scope { display: inline-flex; align-items: center; gap: 6px; height: 22px; max-width: 280px; padding: 0 4px 0 9px; border-radius: 99px; font: 600 11px/22px var(--font-sans, system-ui); background: ${GOLD}; color: ${INK}; }
 .dt-scope span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3840,7 +3876,8 @@ const CSS = `
 .dt-send { width: 32px; height: 32px; border-radius: 10px; border: 0; display: grid; place-items: center; background: ${GOLD}; color: ${INK}; cursor: pointer; flex-shrink: 0; }
 .dt-send:disabled { opacity: .4; cursor: default; }
 .dt-send svg { width: 16px; height: 16px; }
-.dt-quick { display: flex; align-items: center; gap: 4px; margin-top: 6px; overflow: hidden; }
+.dt-quick { display: flex; align-items: center; gap: 4px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
+.dt-quick::-webkit-scrollbar { display: none; }
 .dt-quick > * { white-space: nowrap; flex-shrink: 0; }
 .dt-quick button { height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--ui-stroke-secondary); background: transparent; color: var(--ui-text-tertiary); font: 500 11px var(--font-sans, system-ui); cursor: pointer; }
 .dt-quick button:hover { color: var(--ui-text-primary); border-color: var(--ui-text-tertiary); }
@@ -3851,7 +3888,7 @@ const CSS = `
 .dt-error { margin-top: 6px; font: 12.5px/1.4 var(--font-sans, system-ui); color: hsl(6 70% 46%); }
 .dt-cursor { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
 .dt-cursor-label { position: absolute; left: 20px; top: 20px; height: 22px; padding: 0 9px; border-radius: 7px 99px 99px 99px; font: 600 11.5px/22px var(--font-sans, system-ui); color: ${INK}; background: ${GOLD}; white-space: nowrap; box-shadow: 0 6px 14px -8px hsl(30 40% 20% / .6); }
-.dt-menu { position: absolute; z-index: 20; min-width: 230px; padding: 6px; border-radius: 12px; background: var(--ui-surface-background); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 22px 44px -24px hsl(230 30% 10% / .6); color: var(--ui-text-primary); }
+.dt-menu { position: absolute; z-index: 20; min-width: 230px; padding: 6px; border-radius: 12px; background: var(--dt-float); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 22px 44px -24px hsl(230 30% 10% / .6); color: var(--ui-text-primary); }
 .dt-menu button { display: flex; width: 100%; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ui-text-primary); font: 13px var(--font-sans, system-ui); cursor: pointer; text-align: left; }
 .dt-menu button svg { width: 15px; height: 15px; flex-shrink: 0; }
 .dt-menu button:hover { background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); }
@@ -3864,18 +3901,18 @@ const CSS = `
 .dt-menu h4 { margin: 6px 8px 4px; font: 600 11px var(--font-sans, system-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--ui-text-tertiary); }
 .dt-kinds { display: flex; gap: 4px; padding: 2px 6px 6px; }
 .dt-menu label.dt-split { display: grid; grid-template-columns: 64px 1fr; align-items: center; padding: 2px 8px 4px; cursor: default; font: 13px var(--font-sans, system-ui); }
-.dt-split select { height: 28px; min-width: 0; padding: 0 6px; border-radius: 8px; border: 1px solid var(--ui-stroke-secondary); background: var(--ui-surface-background); color: var(--ui-text-primary); font: 13px var(--font-sans, system-ui); }
+.dt-split select { height: 28px; min-width: 0; padding: 0 6px; border-radius: 8px; border: 1px solid var(--ui-stroke-secondary); background: var(--dt-float); color: var(--ui-text-primary); font: 13px var(--font-sans, system-ui); }
 .dt-kinds button { width: 34px; height: 30px; padding: 0; justify-content: center; border: 1px solid var(--ui-stroke-secondary); }
 .dt-kinds button.dt-current { background: ${INK}; color: ${PAPER}; border-color: ${INK}; }
 .dt-kinds svg { width: 17px; height: 17px; }
 .dt-build { width: 290px; padding: 12px; }
 .dt-build label { display: grid; grid-template-columns: 78px 1fr; align-items: center; padding: 4px 0; cursor: default; }
-.dt-build select { height: 30px; min-width: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--ui-stroke-secondary); background: var(--ui-surface-background); color: var(--ui-text-primary); font: 13px var(--font-sans, system-ui); }
+.dt-build select { height: 30px; min-width: 0; padding: 0 8px; border-radius: 8px; border: 1px solid var(--ui-stroke-secondary); background: var(--dt-float); color: var(--ui-text-primary); font: 13px var(--font-sans, system-ui); }
 .dt-modal { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: hsl(232 30% 10% / .38); }
-.dt-modal > div { width: min(620px, calc(100% - 48px)); padding: 20px; border-radius: 18px; background: var(--ui-surface-background); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 30px 60px -30px hsl(230 30% 10% / .7); }
+.dt-modal > div { width: min(620px, calc(100% - 48px)); padding: 20px; border-radius: 18px; background: var(--dt-float); border: 1px solid var(--ui-stroke-secondary); box-shadow: 0 30px 60px -30px hsl(230 30% 10% / .7); }
 .dt-modal h2 { margin: 0 0 4px; font: 700 24px ${DISPLAY}; color: var(--ui-text-primary); }
 .dt-modal p { margin: 0 0 12px; font: 13px/1.5 var(--font-sans, system-ui); color: var(--ui-text-tertiary); }
-.dt-modal textarea { width: 100%; height: 220px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ui-stroke-secondary); outline: 0; resize: none; background: var(--ui-surface-background); color: var(--ui-text-primary); font: 12.5px/1.5 var(--font-mono, ui-monospace, monospace); }
+.dt-modal textarea { width: 100%; height: 220px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ui-stroke-secondary); outline: 0; resize: none; background: var(--dt-float); color: var(--ui-text-primary); font: 12.5px/1.5 var(--font-mono, ui-monospace, monospace); }
 .dt-sheets { display: grid; gap: 6px; max-height: 320px; overflow: auto; }
 .dt-sheets .dt-btn { height: 36px; justify-content: flex-start; font-size: 13.5px; }
 .dt-modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -4714,8 +4751,8 @@ function TopBar({ onPaste, report, sheetRef }) {
             : null
         ]
       }),
-      jsx(Tip, { label: t('top.undo'), children: jsx('button', { className: 'dt-btn dt-icon', onClick: undo, type: 'button', children: jsx(Line, { name: 'undo' }) }) }),
-      jsx(Tip, { label: t('top.redo'), children: jsx('button', { className: 'dt-btn dt-icon', onClick: redo, type: 'button', children: jsx(Line, { name: 'redo' }) }) }),
+      jsx(Tip, { label: t('top.undo'), children: jsx('button', { 'aria-label': t('top.undo'), className: 'dt-btn dt-icon', onClick: undo, type: 'button', children: jsx(Line, { name: 'undo' }) }) }),
+      jsx(Tip, { label: t('top.redo'), children: jsx('button', { 'aria-label': t('top.redo'), className: 'dt-btn dt-icon', onClick: redo, type: 'button', children: jsx(Line, { name: 'redo' }) }) }),
       jsx('div', { className: 'dt-grow-1' }),
       report.table
         ? jsxs('button', {
@@ -4724,14 +4761,15 @@ function TopBar({ onPaste, report, sheetRef }) {
             disabled: work.busy,
             onClick: () => void findStory({ more: report.cards.length > 0 || pending > 0 }),
             type: 'button',
-            children: [jsx(Line, { name: 'spark' }), report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory'), pending > 0 ? jsx('span', { className: 'dt-badge', children: pending }) : null]
+            'aria-label': report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory'),
+            children: [jsx(Line, { name: 'spark' }), jsx('span', { className: 'dt-label', children: report.cards.length > 0 || pending > 0 ? t('top.findMore') : t('top.findStory') }), pending > 0 ? jsx('span', { className: 'dt-badge', children: pending }) : null]
           })
         : null,
       report.table
         ? jsxs('div', {
             style: { position: 'relative' },
             children: [
-              jsxs('button', { className: 'dt-btn', 'data-menu-trigger': true, onClick: () => toggle('build'), type: 'button', children: [jsx(icons.Plus, { size: 15 }), t('top.chart')] }),
+              jsxs('button', { 'aria-label': t('top.chart'), className: 'dt-btn', 'data-menu-trigger': true, onClick: () => toggle('build'), type: 'button', children: [jsx(icons.Plus, { size: 15 }), jsx('span', { className: 'dt-label', children: t('top.chart') })] }),
               menu === 'build' ? jsx(Builder, { close, table: report.table }) : null
             ]
           })
@@ -4769,14 +4807,14 @@ function TopBar({ onPaste, report, sheetRef }) {
                       jsx('input', { checked: sharing, onChange: event => setChatSharing(event.target.checked), type: 'checkbox' }),
                       jsxs('span', {
                         children: [
-                          'Chats can read my reports',
+                          t('share.label'),
                           jsx('small', {
                             children:
                               bridge === 'missing'
-                                ? "Data's backend isn't answering in this Hermes profile. Hermes installs and switches on plugins for each profile separately, so install Data for this profile too and switch it on in Capabilities > Plugins."
+                                ? t('share.missing')
                                 : sharing
-                                  ? 'On. Data keeps a copy of each report, with its first 400 rows, in the plugin data of the Hermes profile you are in, so chats can read it.'
-                                  : 'Off. Reports stay in this page. Turn it on to let any Hermes chat read them and suggest charts.'
+                                  ? t('share.on')
+                                  : t('share.off')
                           })
                         ]
                       })
@@ -4987,7 +5025,6 @@ function DataPage() {
     },
     onDrop: event => void onDrop(event),
     ref: pageRef,
-    style: { background: 'var(--ui-surface-background)' },
     children: [
       jsx(TopBar, { onPaste: () => setPaste(true), report, sheetRef }),
       jsx('div', { className: 'dt-scroll', ref: sheetRef, children: report.table ? jsx(Sheet, { report }) : jsx(Empty, { onPaste: () => setPaste(true) }) }),
@@ -5009,7 +5046,9 @@ export default {
   description: 'An agentic report page. Drop in a table and Hermes finds the story, chart by chart. You decide what goes on the page, and every number is worked out in your rows.',
   register(ctx) {
     if (ctx.i18n) {
-      ctx.i18n.register(Object.fromEntries(Object.entries(MESSAGES).map(([locale, flat]) => [locale, messageTree(flat)])))
+      const trees = bundles => Object.fromEntries(Object.entries(bundles).map(([locale, flat]) => [locale, messageTree(flat)]))
+
+      ctx.i18n.register(trees(MESSAGES), { redesign: trees(REDESIGN) })
       tr = ctx.i18n.t
     }
 
