@@ -6,7 +6,7 @@ An agentic report page for [Hermes Desktop](https://github.com/NousResearch/herm
 
 Part of [Hermes Folio](https://adolanium.github.io/hermes-folio/), with [Sheets](https://github.com/Adolanium/hermes-sheets) and [Whiteboard](https://github.com/Adolanium/hermes-whiteboard). Each works alone.
 
-![A report Hermes helped build from a CSV: a headline, a bar chart with one gold bar and a remark pointing at it, and more charts beside it](docs/assets/report.jpg)
+![A report built from the sample table in the redesigned Hermes Desktop: a headline, a bar chart with one gold bar, a line chart split by drink, and the remark under each](docs/assets/report.jpg)
 
 ## What it does
 
@@ -34,7 +34,7 @@ Part of [Hermes Folio](https://adolanium.github.io/hermes-folio/), with [Sheets]
 hermes plugins install Adolanium/hermes-data
 ```
 
-Then switch on **Data** in Capabilities › Plugins and open it from the sidebar. It needs Hermes 0.22.6 or newer.
+Then switch on **Data** in Hermes Market › Plugins (Capabilities › Plugins in the classic interface) and open it with the **Data** button in the sidebar. It needs Hermes 0.22.6 or newer, and fits both the redesigned and the classic Desktop.
 
 ### More than one Hermes profile
 
@@ -46,7 +46,7 @@ Opening and saving files and the chat tools go through the agent half of the plu
 hermes -p <profile> plugins install Adolanium/hermes-data
 ```
 
-Then switch it on in **Capabilities › Plugins** while that profile is selected. In a profile without it, the page says its backend is not running there.
+Then switch it on in **Hermes Market › Plugins** (**Capabilities › Plugins** in the classic interface) while that profile is selected. The redesigned Desktop calls profiles agents. In a profile without it, the page says its backend is not running there.
 
 No file to hand? Press **Try a sample** for four weeks of a coffee cart.
 
