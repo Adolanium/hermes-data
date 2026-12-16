@@ -3756,7 +3756,7 @@ const VIOLET = 'hsl(252 62% 62%)'
 
 const CSS = `
 .dt-page { --dt-float: var(--ui-bg-elevated, var(--ui-surface-background)); position: relative; display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; color: var(--ui-text-primary); container: dt-page / inline-size; }
-.dt-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; flex-shrink: 0; padding: 0 calc(var(--hermes-titlebar-controls-width, 132px)) 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: transparent; }
+.dt-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; flex-shrink: 0; padding: 0 calc(12px + var(--window-controls-right, 0px)) 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: transparent; }
 .dt-grow-1 { flex: 1; }
 .dt-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 360px; padding: 4px 8px; border-radius: 8px; font: 500 13px var(--font-sans, system-ui); color: var(--ui-text-primary); background: transparent; border: 0; cursor: pointer; }
 .dt-title:hover { background: color-mix(in srgb, var(--ui-text-primary) 6%, transparent); }
@@ -3799,8 +3799,12 @@ const CSS = `
 .dt-table .dt-num { text-align: right; font-variant-numeric: tabular-nums; }
 .dt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 30px 28px; align-items: start; }
 @container dt-page (max-width: 760px) { .dt-grid { grid-template-columns: minmax(0, 1fr); } }
-@container dt-page (max-width: 620px) { .dt-top { gap: 4px; padding: 0 calc(var(--hermes-titlebar-controls-width, 132px)) 0 8px; } .dt-title { max-width: 180px; } .dt-top .dt-btn .dt-label { display: none; } .dt-top .dt-btn:not(.dt-icon) { padding: 0 7px; } .dt-quick .dt-tail { display: none; } .dt-sheet { padding: 28px 18px 190px; } }
+@container dt-page (max-width: 620px) { .dt-top { gap: 4px; padding: 0 calc(8px + var(--window-controls-right, 0px)) 0 8px; } .dt-title { max-width: 180px; } .dt-top .dt-btn .dt-label { display: none; } .dt-top .dt-btn:not(.dt-icon) { padding: 0 7px; } .dt-quick .dt-tail { display: none; } .dt-sheet { padding: 28px 18px 190px; } }
 @container dt-page (max-width: 460px) { .dt-title { max-width: 120px; } }
+/* In a compact pane, move the row below the caption buttons only when present. */
+@container dt-page (max-width: 520px) {
+  .dt-top { margin-top: min(var(--window-controls-right, 0px), max(42px, var(--window-native-top, 0px))); padding-right: 8px; }
+}
 .dt-card { position: relative; padding: 16px 18px 14px; border-radius: 15px; background: ${PAPER}; color: ${INK}; border: 1.6px solid ${INK}; box-shadow: 0 1px 0 ${INK}, 0 18px 30px -22px hsl(232 40% 12% / .5); transition: transform .3s cubic-bezier(.2, 1.2, .4, 1), box-shadow .3s; }
 .dt-card:nth-child(4n+1) { transform: rotate(-.5deg); }
 .dt-card:nth-child(4n+2) { transform: rotate(.45deg); }
