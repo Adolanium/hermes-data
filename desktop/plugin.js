@@ -3756,6 +3756,8 @@ const VIOLET = 'hsl(252 62% 62%)'
 
 const CSS = `
 .dt-page { --dt-float: var(--ui-bg-elevated, var(--ui-surface-background)); position: relative; display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; color: var(--ui-text-primary); container: dt-page / inline-size; }
+/* Hermes 1.0.7 and later already places a plugin page below the caption buttons, so reserve nothing there. */
+[data-plugin-page] .dt-page { --window-controls-right: 0px; }
 .dt-top { position: relative; z-index: 6; display: flex; align-items: center; gap: 8px; height: 46px; flex-shrink: 0; padding: 0 calc(12px + var(--window-controls-right, 0px)) 0 12px; border-bottom: 1px solid var(--ui-stroke-secondary); background: transparent; }
 .dt-grow-1 { flex: 1; }
 .dt-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 360px; padding: 4px 8px; border-radius: 8px; font: 500 13px var(--font-sans, system-ui); color: var(--ui-text-primary); background: transparent; border: 0; cursor: pointer; }
