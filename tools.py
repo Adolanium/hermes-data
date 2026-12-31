@@ -12,6 +12,9 @@ import json
 import time
 import uuid
 
+from hermes_sdk import Plugin
+
+from .sdk_tools import declare
 from .store import Inbox, Reports
 
 TOOLSET = "data"
@@ -308,8 +311,7 @@ def data_create(args: dict, **_kw) -> str:
                       ensure_ascii=False)
 
 
-def register_tools(ctx) -> None:
+def declare_tools(plugin: Plugin) -> None:
     for schema, handler, emoji in ((LIST_SCHEMA, data_list, "📊"), (READ_SCHEMA, data_read, "📊"),
                                    (PROPOSE_SCHEMA, data_propose, "✏️"), (CREATE_SCHEMA, data_create, "📊")):
-        ctx.register_tool(name=schema["name"], toolset=TOOLSET, schema=schema, handler=handler,
-                          description=schema["description"], emoji=emoji)
+        declare(plugin, schema, handler, toolset=TOOLSET, emoji=emoji)

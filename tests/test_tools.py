@@ -3,11 +3,14 @@ charts to the page's inbox. They never write to a report."""
 
 import importlib.util
 import json
+import shutil
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from hermes_sdk.testing import TestHost
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -22,7 +25,7 @@ def _package():
     return sys.modules[name]
 
 
-_package()
+plugin = _package().plugin
 from hermes_data_under_test import picked, store, tools  # noqa: E402
 
 REPORT = {
@@ -42,8 +45,8 @@ REPORT = {
 
 
 @pytest.fixture(autouse=True)
-def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+def home(tmp_path):
+    store.use_data_dir(tmp_path / "plugin-data" / "data")
     reports = store.Reports()
     reports.set_sharing(True)
     reports.put(REPORT)
@@ -281,3 +284,141 @@ def test_json_files_are_read_as_text(home, tmp_path_factory):
     data = tmp_path_factory.mktemp("desk") / "rows.json"
     data.write_text('[{"a": 1}]')
     assert picked.read_text(str(data), home)["text"] == '[{"a": 1}]'
+
+
+# --- the plugin inside Hermes ---------------------------------------------------------------------
+
+
+def test_the_model_is_offered_the_tools_as_written():
+    published = {tool.name: tool.schema for tool in plugin.tools}
+    written = (tools.LIST_SCHEMA, tools.READ_SCHEMA, tools.PROPOSE_SCHEMA, tools.CREATE_SCHEMA)
+    # The SDK spells out "nothing is required", which Hermes also adds before it sends a schema to a model.
+    assert published == {s["name"]: {"description": s["description"], "parameters": {"required": [], **s["parameters"]}} for s in written}
+    assert {tool.toolset for tool in plugin.tools} == {"data"}
+
+
+def test_a_call_with_the_usual_slips_still_works():
+    """Hermes used to repair these before the plugin saw them. sdk_tools.py does it now."""
+    chart = {"title": "Cups by day", "type": "bar", "x": "day", "y": "cups", "reason": "Shows the busy day", "colour": "red"}
+    with TestHost(plugin, plugin_id="data") as host:
+        reports = store.Reports()
+        reports.set_sharing(True)
+        reports.put(REPORT)
+        assert (host.services.data_dir / "sharing.json").exists()
+
+        for charts in ([chart], chart, json.dumps([chart])):
+            answer = json.loads(host.call_tool("data_propose", {"report": "d1abc", "summary": "s", "charts": charts}))
+            assert answer["ok"] and answer["sent"] == {"charts": 1}
+        for rows, shown in (("2", 2), (None, 3), ("many", 3)):
+            assert json.loads(host.call_tool("data_read", {"report": "d1abc", "rows": rows}))["rowsShown"] == shown
+
+
+def test_the_tools_never_fall_back_to_another_folder(tmp_path, monkeypatch):
+    """A folder without a sharing switch counts as shared, so the wrong one must be an error."""
+    monkeypatch.setattr(store, "_root", None)
+    with pytest.raises(RuntimeError):
+        tools.data_list({})
+    gone = tmp_path / "deleted-profile"
+    store.use_data_dir(gone / "plugin-data" / "data")
+    with pytest.raises(FileNotFoundError):
+        tools.data_list({})
+    assert not gone.exists()
+
+
+def _page(folder=ROOT / "dashboard"):
+    """The page's backend as Hermes loads it: on its own, without starting the plugin."""
+    spec = importlib.util.spec_from_file_location("hermes_data_page_under_test", folder / "plugin_api.py")
+    page = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(page)
+    return page
+
+
+def _serve(page, home):
+    """Requests from the profile at ``home`` come next."""
+    page.dashboard_backend.build_router(SimpleNamespace(services=SimpleNamespace(data_dir=home / "plugin-data" / "data")))
+
+
+def test_the_page_and_the_tools_share_one_folder_and_one_switch(home):
+    page = _page()
+    _serve(page, home)
+    assert page.put_report("new1", {**REPORT, "id": "new1"}) == {"stored": True}
+    assert {b["report"] for b in call(tools.data_list)["reports"]} == {"d1abc", "new1"}
+
+    assert page.sharing({"on": False})["on"] is False
+    assert "Chat access is off" in call(tools.data_list)["error"]
+    assert page.put_report("new1", {**REPORT, "id": "new1"}) == {"stored": False}
+
+    # Another profile's request, answered by the same process.
+    other = home / "profiles" / "work"
+    other.mkdir(parents=True)
+    _serve(page, other)
+    page.sharing({"on": True})
+    assert page.put_report("new2", {**REPORT, "id": "new2"}) == {"stored": True}
+    assert (other / "plugin-data" / "data" / "reports" / "new2.json").exists()
+    assert "Chat access is off" in call(tools.data_list)["error"]
+
+
+@pytest.fixture
+def profiles(tmp_path, monkeypatch):
+    """One Hermes process with the plugin switched on in two profiles: their homes, and a way to work as one."""
+    # `python -m pytest` puts this repository first, where tools.py would hide Hermes' own package `tools`.
+    monkeypatch.setattr(sys, "path", [entry for entry in sys.path if Path(entry).resolve() != ROOT])
+    from agent.runtime_scope import bind_state, scope_for_profile
+    from hermes_cli.plugins import get_plugin_manager
+
+    def in_profile(home, work, *args, **kwargs):
+        with bind_state(scope_for_profile(home)):
+            return work(*args, **kwargs)
+
+    homes = tmp_path / "hermes", tmp_path / "hermes" / "profiles" / "work"
+    monkeypatch.setenv("HERMES_HOME", str(homes[0]))
+    for home in homes:
+        shutil.copytree(ROOT, home / "plugins" / "data", ignore=shutil.ignore_patterns(".git", "desktop*", "docs", "tests"))
+        (home / "config.yaml").write_text("plugins:\n  enabled: [data]\n")
+        in_profile(home, lambda: get_plugin_manager().discover_and_load())
+    return homes, in_profile
+
+
+def test_two_profiles_in_one_process_keep_their_own_reports(profiles):
+    """One Hermes process can serve several profiles. Each has its own folder and its own switch."""
+    from tools.registry import registry
+
+    (first, second), in_profile = profiles
+
+    def create(home, name):
+        return json.loads(in_profile(home, registry.dispatch, "data_create", {"name": name, "columns": ["a", "b"], "rows": [[1, 2], [3, 4]]}))
+
+    folders = [home / "plugin-data" / "data" for home in (first, second)]
+    for home in (first, second, first):
+        assert create(home, home.name)["ok"]
+    names = [[entry["name"] for entry in store.Inbox(folder).list()] for folder in folders]
+    assert names == [["hermes", "hermes"], ["work"]]
+
+    store.Reports(folders[1]).set_sharing(False)
+    assert "Chat access is off" in create(second, "blocked")["error"]
+    assert create(first, "still on")["ok"]
+
+
+def test_hermes_serves_the_page_from_the_profile_that_asks(profiles):
+    from fastapi import HTTPException
+    from hermes_cli.plugin_events import dashboard_router
+    from hermes_cli.plugin_sdk.dashboard import LocalDashboard
+
+    homes, in_profile = profiles
+    for home in homes:
+        folder = home / "plugins" / "data" / "dashboard"
+        page = _page(folder)
+        dashboard_router(page, "data", LocalDashboard("data", folder))
+        assert in_profile(home, page.inbox)["entries"] == []
+        store.Inbox(home / "plugin-data" / "data").put({"id": "w0123456789ab"})
+        assert in_profile(home, page.inbox)["entries"] == [{"id": "w0123456789ab"}]
+        # Switched off in that profile.
+        (home / "config.yaml").write_text("plugins:\n  enabled: []\n")
+        with pytest.raises(HTTPException, match="not active in this profile") as refused:
+            in_profile(home, page.inbox)
+        assert refused.value.status_code == 404
+
+
+def test_the_page_runs_the_files_of_an_update():
+    """Hermes runs plugin_api.py again after an update, in the same process."""
+    assert _page().store is not _page().store
