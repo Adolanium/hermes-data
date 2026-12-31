@@ -34,7 +34,7 @@ Part of [Hermes Folio](https://adolanium.github.io/hermes-folio/), with [Sheets]
 hermes plugins install Adolanium/hermes-data
 ```
 
-Then switch on **Data** in Hermes Market › Plugins (Capabilities › Plugins in the classic interface) and open it with the **Data** button in the sidebar. It needs Hermes 0.22.6 or newer, and fits both the redesigned and the classic Desktop.
+Then switch on **Data** in Hermes Market › Plugins (Capabilities › Plugins in the classic interface) and open it with the **Data** button in the sidebar. It needs Hermes 1.1.0 or newer, and fits both the redesigned and the classic Desktop.
 
 ### More than one Hermes profile
 
@@ -105,6 +105,8 @@ node check.mjs
 node --test tests/data.test.mjs
 python -m pytest tests/test_tools.py
 ```
+
+The Python tests need Hermes 1.1.0 or newer in the same Python environment.
 
 `desktop/plugin.js` is one hand-written file with no build step and no bundled libraries. Charts are plain SVG drawn in that file.
 

@@ -14,19 +14,22 @@ any chat:
 
 from __future__ import annotations
 
-from pathlib import Path
+from hermes_sdk import Plugin, SetupContext
 
-_SKILL = Path(__file__).resolve().parent / "skills" / "reports" / "SKILL.md"
+from .store import use_data_dir
+from .tools import declare_tools
+
+plugin = Plugin()
+declare_tools(plugin)
+plugin.skill(
+    "reports",
+    "skills/reports/SKILL.md",
+    description="Work with the person's Hermes Data reports from a chat: read a report and its table, "
+                "answer questions about the numbers, start a new report from a table you gathered, and "
+                "propose charts for them to review.",
+)
 
 
-def register(ctx):
-    from .tools import register_tools
-
-    register_tools(ctx)
-    ctx.register_skill(
-        "reports",
-        _SKILL,
-        description="Work with the person's Hermes Data reports from a chat: read a report and its table, "
-                    "answer questions about the numbers, start a new report from a table you gathered, and "
-                    "propose charts for them to review.",
-    )
+@plugin.setup
+def _setup(ctx: SetupContext) -> None:
+    use_data_dir(ctx.services.data_dir)
